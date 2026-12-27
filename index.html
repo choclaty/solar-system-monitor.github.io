@@ -1,0 +1,2834 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+     <link rel="shortcut icon" href="https://images.freeimages.com/fic/images/icons/1579/devine/256/machine.png">
+    <link rel="shortcut icon" href="https://images.freeimages.com/fic/images/icons/1579/devine/256/machine.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#4F46E5">
+    <title>ESP32 Solar Monitor & Analysis</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+         :root {
+            --primary: #4F46E5;
+            --success: #10B981;
+            --danger: #EF4444;
+            --warning: #F59E0B;
+            --info: #3B82F6;
+            --bg-primary: #FFFFFF;
+            --bg-secondary: #F9FAFB;
+            --bg-tertiary: #F3F4F6;
+            --text-primary: #111827;
+            --text-secondary: #6B7280;
+            --text-tertiary: #9CA3AF;
+            --border-color: #E5E7EB;
+            --radius: 12px;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+        /* Header */
+        
+        .header {
+            background: var(--bg-primary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .logo i {
+            font-size: 1.75rem;
+            color: var(--primary);
+        }
+        
+        .logo h1 {
+            font-size: 1.35rem;
+            font-weight: 700;
+        }
+        
+        .nav-menu {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .nav-link {
+            padding: 0.5rem 1.25rem;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-family: inherit;
+        }
+        
+        .nav-link:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+        
+        .nav-link.active {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1.5rem;
+            background: var(--bg-tertiary);
+            border-radius: 50px;
+        }
+        
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--text-tertiary);
+            animation: pulse 2s infinite;
+        }
+        
+        .status-badge.online .status-dot {
+            background: var(--success);
+        }
+        
+        .status-badge.offline .status-dot {
+            background: var(--danger);
+        }
+        
+        @keyframes pulse {
+            0%,
+            100% {
+                opacity: 1
+            }
+            50% {
+                opacity: .5
+            }
+        }
+        /* Page System */
+        
+        .page {
+            display: none;
+        }
+        
+        .page.active {
+            display: block;
+        }
+        
+        .main-content {
+            padding: 2rem 0;
+        }
+        
+        section {
+            margin-bottom: 2.5rem;
+        }
+        
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .section-title i {
+            color: var(--primary);
+        }
+        /* Filter */
+        
+        .filter-card,
+        .filter-bar {
+            background: var(--bg-primary);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            display: flex;
+            gap: 1rem;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+        }
+        
+        .filter-card {
+            flex-direction: column;
+        }
+        
+        .filter-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        
+        .filter-header i {
+            color: var(--primary);
+            font-size: 1.5rem;
+        }
+        
+        .filter-header h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+        
+        .filter-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            width: 100%;
+        }
+        
+        .filter-group,
+        .filter-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        
+        .filter-group label,
+        .filter-item label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+        
+        .filter-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: flex-end;
+        }
+        
+        .date-input,
+        .select-input,
+        .filter-item select,
+        .filter-item input {
+            padding: 0.65rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.875rem;
+            background: var(--bg-primary);
+            transition: all 0.2s;
+        }
+        
+        .date-input:focus,
+        .select-input:focus,
+        .filter-item select:focus,
+        .filter-item input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+        /* Buttons */
+        
+        .btn {
+            padding: 0.65rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #4338CA;
+        }
+        
+        .btn-secondary,
+        .btn-outline {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+        
+        .btn-secondary:hover,
+        .btn-outline:hover {
+            background: var(--border-color);
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #059669;
+        }
+        
+        .btn-info {
+            background: var(--info);
+            color: white;
+        }
+        
+        .btn-info:hover {
+            background: #2563EB;
+        }
+        
+        .btn-icon {
+            padding: 0.5rem;
+            background: var(--bg-tertiary);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-icon:hover {
+            background: var(--border-color);
+        }
+        /* Cards */
+        
+        .stats-grid,
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .stat-card,
+        .card {
+            background: var(--bg-primary);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .stat-card:hover,
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .stat-card {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+            flex-shrink: 0;
+        }
+        
+        .stat-icon.temperature {
+            background: linear-gradient(135deg, #F59E0B, #EF4444);
+        }
+        
+        .stat-icon.humidity {
+            background: linear-gradient(135deg, #3B82F6, #06B6D4);
+        }
+        
+        .stat-icon.temperature2 {
+            background: linear-gradient(135deg, #8B5CF6, #EC4899);
+        }
+        
+        .stat-icon.voltage {
+            background: linear-gradient(135deg, #F59E0B, #F97316);
+        }
+        
+        .stat-icon.current {
+            background: linear-gradient(135deg, #10B981, #059669);
+        }
+        
+        .stat-icon.power {
+            background: linear-gradient(135deg, #6366F1, #8B5CF6);
+        }
+        
+        .stat-icon.light {
+            background: linear-gradient(135deg, #FBBF24, #F59E0B);
+        }
+        
+        .stat-icon.time {
+            background: linear-gradient(135deg, #6B7280, #4B5563);
+        }
+        
+        .stat-content {
+            flex: 1;
+        }
+        
+        .stat-content h3 {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 0.25rem;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            display: inline;
+        }
+        
+        .stat-value.small {
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        
+        .stat-unit {
+            font-size: 1rem;
+            color: var(--text-tertiary);
+            margin-left: 0.25rem;
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+        
+        .card-header h3 {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+        
+        .card-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            color: white;
+        }
+        
+        .card-icon.efficiency {
+            background: linear-gradient(135deg, #6366F1, #8B5CF6);
+        }
+        
+        .card-icon.ratio {
+            background: linear-gradient(135deg, #F59E0B, #F97316);
+        }
+        
+        .card-icon.correlation {
+            background: linear-gradient(135deg, #3B82F6, #06B6D4);
+        }
+        
+        .card-icon.production {
+            background: linear-gradient(135deg, #10B981, #059669);
+        }
+        
+        .card-value {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        
+        .card-unit {
+            font-size: 1rem;
+            color: var(--text-tertiary);
+            margin-left: 0.25rem;
+        }
+        
+        .card-desc {
+            font-size: 0.8rem;
+            color: var(--text-tertiary);
+            margin-top: 0.25rem;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            margin-top: 0.5rem;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        
+        .progress-fill.good {
+            background: var(--success);
+        }
+        
+        .progress-fill.warn {
+            background: var(--warning);
+        }
+        
+        .progress-fill.bad {
+            background: var(--danger);
+        }
+        /* Charts */
+        
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .chart-grid2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(550px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .chart-card {
+            background: var(--bg-primary);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+        
+        .chart-card.full-width,
+        .chart-card.full {
+            grid-column: 1 / -1;
+        }
+        
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .chart-header h3 {
+            font-size: 1.05rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .chart-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .chart-title i {
+            color: var(--primary);
+        }
+        
+        .chart-container,
+        .chart-body {
+            position: relative;
+            height: 300px;
+        }
+        
+        .chart-body {
+            height: 320px;
+        }
+        /* Tables */
+        
+        .table-card {
+            background: var(--bg-primary);
+            border-radius: var(--radius);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+        
+        .table-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .table-header h3 {
+            font-size: 1.05rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .table-actions {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        .table-container,
+        .table-wrapper {
+            overflow-x: auto;
+        }
+        
+        .data-table,
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        thead {
+            background: var(--bg-tertiary);
+        }
+        
+        th {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+        
+        td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.85rem;
+        }
+        
+        tbody tr:hover {
+            background: var(--bg-secondary);
+        }
+        
+        td.loading {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-secondary);
+        }
+        
+        .table-footer {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-tertiary);
+        }
+        
+        .table-info {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        /* Badges */
+        
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+        
+        .badge.clean {
+            background: rgba(16, 185, 129, 0.15);
+            color: #059669;
+        }
+        
+        .badge.warning {
+            background: rgba(245, 158, 11, 0.15);
+            color: #D97706;
+        }
+        
+        .badge.dirty {
+            background: rgba(239, 68, 68, 0.15);
+            color: #DC2626;
+        }
+        /* Status Banner */
+        
+        .status-banner {
+            background: var(--bg-primary);
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            border-left: 6px solid var(--text-tertiary);
+        }
+        
+        .status-banner.clean {
+            border-left-color: var(--success);
+        }
+        
+        .status-banner.warning {
+            border-left-color: var(--warning);
+        }
+        
+        .status-banner.dirty {
+            border-left-color: var(--danger);
+        }
+        
+        .status-icon-lg {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            flex-shrink: 0;
+        }
+        
+        .status-icon-lg.clean {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+        }
+        
+        .status-icon-lg.warning {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--warning);
+        }
+        
+        .status-icon-lg.dirty {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--danger);
+        }
+        
+        .status-info h2 {
+            font-size: 1.5rem;
+            margin-bottom: 0.25rem;
+        }
+        
+        .status-info p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+        /* Info Box */
+        
+        .info-box {
+            background: rgba(79, 70, 229, 0.05);
+            border: 1px solid rgba(79, 70, 229, 0.15);
+            border-radius: var(--radius);
+            padding: 1rem 1.5rem;
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 0.75rem;
+            align-items: flex-start;
+        }
+        
+        .info-box i {
+            color: var(--primary);
+            font-size: 1.25rem;
+            margin-top: 2px;
+        }
+        
+        .info-box p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        /* Footer */
+        
+        .footer {
+            background: var(--bg-primary);
+            border-top: 1px solid var(--border-color);
+            padding: 1.5rem 0;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+        /* Loading */
+        
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .loading-overlay.active {
+            display: flex;
+        }
+        
+        .loading-spinner {
+            text-align: center;
+        }
+        
+        .loading-spinner i {
+            font-size: 2.5rem;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .loading-spinner p {
+            color: var(--text-secondary);
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .stat-card,
+        .card,
+        .chart-card,
+        .table-card,
+        .status-banner,
+        .filter-card {
+            animation: fadeIn 0.4s ease-out;
+        }
+        
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 0.75rem;
+            }
+            .filter-controls,
+            .chart-grid,
+            .chart-grid2,
+            .stats-grid,
+            .cards-grid {
+                grid-template-columns: 1fr;
+            }
+            .filter-actions,
+            .table-actions {
+                flex-direction: column;
+                width: 100%;
+            }
+            .status-banner {
+                flex-direction: column;
+                text-align: center;
+            }
+            .table-header {
+                flex-direction: column;
+                gap: 0.75rem;
+                align-items: flex-start;
+            }
+        }
+
+
+        /* ============================================================
+           RESPONSIVE LAYOUT: desktop, tablet and mobile
+           ============================================================ */
+        html {
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            min-width: 320px;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+
+        button,
+        .btn,
+        .nav-link,
+        .btn-icon {
+            touch-action: manipulation;
+        }
+
+        .container {
+            width: 100%;
+        }
+
+        .chart-card,
+        .card,
+        .stat-card,
+        .table-card,
+        .filter-card,
+        .filter-bar {
+            min-width: 0;
+        }
+
+        .chart-container,
+        .chart-body {
+            width: 100%;
+            min-width: 0;
+        }
+
+        canvas {
+            display: block;
+            max-width: 100%;
+        }
+
+        .filter-group,
+        .filter-item,
+        .filter-actions {
+            min-width: 0;
+        }
+
+        .filter-group input,
+        .filter-group select,
+        .filter-item input,
+        .filter-item select {
+            width: 100%;
+            max-width: 100%;
+            min-height: 42px;
+        }
+
+        .table-container,
+        .table-wrapper {
+            max-width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-x: contain;
+        }
+
+        .table-container table,
+        .table-wrapper table {
+            min-width: 900px;
+        }
+
+        .table-actions {
+            flex-wrap: wrap;
+        }
+
+        .btn,
+        .nav-link,
+        .btn-icon {
+            min-height: 42px;
+        }
+
+        @media (max-width: 1100px) {
+            .container {
+                padding-left: 1.1rem;
+                padding-right: 1.1rem;
+            }
+
+            .chart-grid,
+            .chart-grid2 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 1rem;
+            }
+
+            .stats-grid,
+            .cards-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 1rem;
+            }
+
+            .chart-card {
+                padding: 1.15rem;
+            }
+
+            .chart-container,
+            .chart-body {
+                height: 280px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding-left: .85rem;
+                padding-right: .85rem;
+            }
+
+            .header {
+                padding: .7rem 0;
+            }
+
+            .header-content {
+                flex-direction: column;
+                align-items: stretch;
+                gap: .7rem;
+            }
+
+            .logo {
+                justify-content: center;
+            }
+
+            .logo h1 {
+                font-size: 1.15rem;
+            }
+
+            .logo i {
+                font-size: 1.45rem;
+            }
+
+            .header-content > div:last-child {
+                width: 100%;
+                justify-content: space-between;
+                flex-wrap: wrap;
+                gap: .5rem;
+            }
+
+            .nav-menu {
+                flex: 1 1 250px;
+                min-width: 0;
+                overflow-x: auto;
+                scrollbar-width: thin;
+                gap: .35rem;
+            }
+
+            .nav-link {
+                flex: 1 0 auto;
+                justify-content: center;
+                padding: .55rem .8rem;
+                white-space: nowrap;
+                font-size: .82rem;
+            }
+
+            .status-badge {
+                flex: 0 0 auto;
+                padding: .45rem .75rem;
+                font-size: .75rem;
+            }
+
+            .main-content {
+                padding: 1.15rem 0;
+            }
+
+            section {
+                margin-bottom: 1.5rem;
+            }
+
+            .filter-card {
+                padding: 1rem;
+                margin-bottom: 1.25rem;
+            }
+
+            .filter-controls {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: .85rem;
+            }
+
+            .filter-actions {
+                grid-column: 1 / -1;
+                display: flex;
+                flex-direction: row;
+                width: 100%;
+                gap: .6rem;
+            }
+
+            .filter-actions .btn {
+                flex: 1 1 0;
+                justify-content: center;
+                padding-left: .65rem;
+                padding-right: .65rem;
+            }
+
+            .filter-bar {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: .8rem;
+                padding: 1rem;
+                margin-bottom: 1.25rem;
+            }
+
+            .filter-item {
+                width: 100%;
+                gap: .35rem;
+            }
+
+            .filter-item label,
+            .filter-group label {
+                font-size: .75rem;
+                line-height: 1.35;
+            }
+
+            .filter-item input,
+            .filter-item select,
+            .filter-group input,
+            .filter-group select {
+                min-width: 0;
+                padding: .6rem .55rem;
+                font-size: .85rem;
+            }
+
+            .filter-item small {
+                font-size: .68rem;
+                line-height: 1.35;
+            }
+
+            .filter-bar > .btn {
+                width: 100%;
+                justify-content: center;
+                align-self: end;
+            }
+
+            .stats-grid,
+            .cards-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: .75rem;
+            }
+
+            .stat-card {
+                padding: .9rem;
+                gap: .65rem;
+            }
+
+            .stat-icon {
+                width: 44px;
+                height: 44px;
+                border-radius: 10px;
+                font-size: 1.15rem;
+            }
+
+            .stat-content h3 {
+                font-size: .75rem;
+                line-height: 1.35;
+            }
+
+            .stat-value {
+                font-size: 1.45rem;
+                overflow-wrap: anywhere;
+            }
+
+            .stat-value.small {
+                font-size: .78rem;
+                overflow-wrap: anywhere;
+            }
+
+            .stat-unit {
+                font-size: .78rem;
+                margin-left: .12rem;
+            }
+
+            .card {
+                padding: 1rem;
+            }
+
+            .card-header {
+                gap: .5rem;
+                align-items: flex-start;
+            }
+
+            .card-header h3 {
+                font-size: .78rem;
+                line-height: 1.35;
+            }
+
+            .card-icon {
+                width: 34px;
+                height: 34px;
+                flex: 0 0 34px;
+                font-size: .95rem;
+            }
+
+            .card-value {
+                font-size: 1.45rem;
+                overflow-wrap: anywhere;
+            }
+
+            .card-unit,
+            .card-desc {
+                font-size: .72rem;
+            }
+
+            .chart-grid,
+            .chart-grid2 {
+                grid-template-columns: minmax(0, 1fr);
+                gap: .9rem;
+            }
+
+            .chart-card {
+                padding: .9rem;
+                border-radius: 10px;
+            }
+
+            .chart-header,
+            .table-header {
+                gap: .7rem;
+                flex-wrap: wrap;
+            }
+
+            .chart-header h3,
+            .chart-title,
+            .section-title,
+            .table-header h3 {
+                font-size: .95rem;
+                line-height: 1.4;
+            }
+
+            .chart-container,
+            .chart-body {
+                height: 245px;
+            }
+
+            .status-banner {
+                padding: 1.1rem;
+                gap: .85rem;
+                flex-direction: row;
+                text-align: left;
+            }
+
+            .status-icon-lg {
+                width: 56px;
+                height: 56px;
+                font-size: 1.65rem;
+            }
+
+            .status-info h2 {
+                font-size: 1.1rem;
+            }
+
+            .status-info p,
+            .info-box p {
+                font-size: .8rem;
+            }
+
+            .info-box {
+                padding: .9rem;
+                gap: .55rem;
+                margin-bottom: 1.25rem;
+            }
+
+            .table-card {
+                border-radius: 10px;
+            }
+
+            .table-header {
+                padding: 1rem;
+                align-items: stretch;
+            }
+
+            .table-actions {
+                display: flex;
+                width: 100%;
+                flex-direction: row;
+                flex-wrap: wrap;
+                gap: .5rem;
+            }
+
+            .table-actions .btn {
+                flex: 1 1 130px;
+                justify-content: center;
+                padding: .6rem .65rem;
+                font-size: .78rem;
+            }
+
+            .table-footer {
+                padding: .75rem 1rem;
+            }
+
+            .table-info {
+                font-size: .75rem;
+            }
+
+            .footer {
+                padding: 1rem 0;
+                font-size: .75rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding-left: .65rem;
+                padding-right: .65rem;
+            }
+
+            .logo h1 {
+                font-size: 1.02rem;
+            }
+
+            .header-content > div:last-child {
+                justify-content: center;
+            }
+
+            .nav-menu {
+                flex: 1 1 100%;
+                width: 100%;
+            }
+
+            .nav-link {
+                min-width: 0;
+                font-size: .76rem;
+                padding: .55rem .45rem;
+            }
+
+            .status-badge {
+                margin: 0 auto;
+            }
+
+            .filter-controls,
+            .filter-bar {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: .65rem;
+                padding: .8rem;
+            }
+
+            .filter-header h2 {
+                font-size: 1.05rem;
+            }
+
+            .filter-group label,
+            .filter-item label {
+                font-size: .7rem;
+            }
+
+            .filter-item input,
+            .filter-item select,
+            .filter-group input,
+            .filter-group select {
+                font-size: .78rem;
+                padding: .55rem .4rem;
+            }
+
+            .filter-item small {
+                font-size: .63rem;
+            }
+
+            .stats-grid,
+            .cards-grid {
+                gap: .55rem;
+            }
+
+            .stat-card {
+                padding: .7rem;
+                gap: .5rem;
+            }
+
+            .stat-icon {
+                width: 38px;
+                height: 38px;
+                font-size: 1rem;
+            }
+
+            .stat-content h3 {
+                font-size: .68rem;
+            }
+
+            .stat-value {
+                font-size: 1.25rem;
+            }
+
+            .stat-unit {
+                font-size: .68rem;
+            }
+
+            .card {
+                padding: .8rem;
+            }
+
+            .card-value {
+                font-size: 1.25rem;
+            }
+
+            .card-header h3 {
+                font-size: .7rem;
+            }
+
+            .card-icon {
+                width: 30px;
+                height: 30px;
+                flex-basis: 30px;
+                font-size: .85rem;
+            }
+
+            .chart-container,
+            .chart-body {
+                height: 220px;
+            }
+
+            .chart-card {
+                padding: .75rem;
+            }
+
+            .chart-header h3,
+            .chart-title,
+            .section-title,
+            .table-header h3 {
+                font-size: .88rem;
+            }
+
+            .status-banner {
+                padding: .85rem;
+            }
+
+            .status-icon-lg {
+                width: 46px;
+                height: 46px;
+                font-size: 1.35rem;
+            }
+
+            .status-info h2 {
+                font-size: 1rem;
+            }
+
+            .status-info p {
+                font-size: .73rem;
+            }
+
+            .btn {
+                font-size: .76rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .stats-grid,
+            .cards-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .stat-card {
+                padding: .8rem;
+            }
+
+            .filter-actions {
+                flex-direction: column;
+            }
+
+            .filter-actions .btn {
+                width: 100%;
+            }
+        }
+
+        @media (orientation: landscape) and (max-height: 500px) and (max-width: 900px) {
+            .header {
+                position: relative;
+            }
+
+            .header-content {
+                flex-direction: row;
+                align-items: center;
+            }
+
+            .chart-container,
+            .chart-body {
+                height: 200px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+            }
+        }
+
+    </style>
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-solar-panel"></i>
+                    <h1>ESP32 Solar System</h1>
+                </div>
+                <div style="display:flex; align-items:center; gap:1rem;">
+                    <nav class="nav-menu">
+                        <button class="nav-link active" onclick="switchPage('dashboard', this)">
+                            <i class="fas fa-chart-line"></i> Dashboard
+                        </button>
+                        <button class="nav-link" onclick="switchPage('analysis', this)">
+                            <i class="fas fa-solar-panel"></i> วิเคราะห์แผง
+                        </button>
+                    </nav>
+                    <div class="status-badge" id="statusBadge">
+                        <span class="status-dot"></span>
+                        <span class="status-text">กำลังเชื่อมต่อ...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========== PAGE: DASHBOARD ========== -->
+    <div class="page active" id="page-dashboard">
+        <main class="main-content">
+            <div class="container">
+
+                <section>
+                    <div class="filter-card">
+                        <div class="filter-header">
+                            <i class="fas fa-filter"></i>
+                            <h2>ตัวกรอง</h2>
+                        </div>
+                        <div class="filter-controls">
+                            <div class="filter-group">
+                                <label><i class="fas fa-calendar-alt"></i> จากวันที่</label>
+                                <input type="date" id="dashDateFrom" class="date-input">
+                            </div>
+                            <div class="filter-group">
+                                <label><i class="fas fa-calendar-alt"></i> ถึงวันที่</label>
+                                <input type="date" id="dashDateTo" class="date-input">
+                            </div>
+                            <div class="filter-group">
+                                <label><i class="fas fa-microchip"></i> อุปกรณ์</label>
+                                <select id="dashDevice" class="select-input">
+                                    <option value="all">ทั้งหมด</option>
+                                    <option value="ESP32_001">ESP32_001</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label><i class="fas fa-list-ol"></i> จำนวนข้อมูลสูงสุดต่อวัน</label>
+                                <select id="dashLimit" class="select-input">
+                                    <option value="500">500</option>
+                                    <option value="1000">1,000</option>
+                                    <option value="5000">5,000</option>
+                                    <option value="10000" selected>10,000</option>
+                                    <option value="20000">20,000</option>
+                                </select>
+                            </div>
+                            <div class="filter-actions">
+                                <button class="btn btn-primary" onclick="dashFetchData()"><i class="fas fa-search"></i> ค้นหา</button>
+                                <button class="btn btn-secondary" onclick="dashResetFilter()"><i class="fas fa-redo"></i> รีเซ็ต</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon temperature"><i class="fas fa-temperature-high"></i></div>
+                            <div class="stat-content">
+                                <h3>อุณหภูมิ DHT22</h3>
+                                <p class="stat-value" id="dht22Temp">--</p><span class="stat-unit">°C</span></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon humidity"><i class="fas fa-tint"></i></div>
+                            <div class="stat-content">
+                                <h3>ความชื้น</h3>
+                                <p class="stat-value" id="humidity">--</p><span class="stat-unit">%</span></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon temperature2"><i class="fas fa-thermometer-half"></i></div>
+                            <div class="stat-content">
+                                <h3>อุณหภูมิ DS18B20</h3>
+                                <p class="stat-value" id="ds18b20Temp">--</p><span class="stat-unit">°C</span></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon voltage"><i class="fas fa-bolt"></i></div>
+                            <div class="stat-content">
+                                <h3>แรงดันไฟฟ้า</h3>
+                                <p class="stat-value" id="voltage">--</p><span class="stat-unit">V</span></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon current"><i class="fas fa-plug"></i></div>
+                            <div class="stat-content">
+                                <h3>กระแสไฟฟ้า</h3>
+                                <p class="stat-value" id="current">--</p><span class="stat-unit">A</span></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon power"><i class="fas fa-charging-station"></i></div>
+                            <div class="stat-content">
+                                <h3>กำลังไฟฟ้า</h3>
+                                <p class="stat-value" id="power">--</p><span class="stat-unit">W</span></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon light"><i class="fas fa-sun"></i></div>
+                            <div class="stat-content">
+                                <h3>ความเข้มแสง</h3>
+                                <p class="stat-value" id="light">--</p><span class="stat-unit">W/m2</span></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon time"><i class="fas fa-clock"></i></div>
+                            <div class="stat-content">
+                                <h3>อัพเดทล่าสุด</h3>
+                                <p class="stat-value small" id="lastUpdate">--</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section>
+                    <div class="chart-grid">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h3><i class="fas fa-chart-line"></i> กราฟอุณหภูมิ</h3>
+                                <button class="btn-icon" onclick="downloadChart('tempChart')"><i class="fas fa-download"></i></button>
+                            </div>
+                            <div class="chart-container"><canvas id="tempChart"></canvas></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h3><i class="fas fa-chart-line"></i> กราฟความชื้น</h3>
+                                <button class="btn-icon" onclick="downloadChart('humidityChart')"><i class="fas fa-download"></i></button>
+                            </div>
+                            <div class="chart-container"><canvas id="humidityChart"></canvas></div>
+                        </div>
+                        <div class="chart-card full-width">
+                            <div class="chart-header">
+                                <h3><i class="fas fa-chart-area"></i> กราฟไฟฟ้า</h3>
+                                <button class="btn-icon" onclick="downloadChart('powerChart')"><i class="fas fa-download"></i></button>
+                            </div>
+                            <div class="chart-container"><canvas id="powerChart"></canvas></div>
+                        </div>
+                        <div class="chart-card full-width">
+                            <div class="chart-header">
+                                <h3><i class="fas fa-chart-bar"></i> กราฟความเข้มรังสี</h3>
+                                <button class="btn-icon" onclick="downloadChart('lightChart')"><i class="fas fa-download"></i></button>
+                            </div>
+                            <div class="chart-container"><canvas id="lightChart"></canvas></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section>
+                    <div class="table-card">
+                        <div class="table-header">
+                            <h3><i class="fas fa-table"></i> ตารางข้อมูล</h3>
+                            <div class="table-actions">
+                                <button class="btn btn-success" onclick="dashExportCSV()"><i class="fas fa-file-csv"></i> CSV</button>
+                                <button class="btn btn-info" onclick="dashExportExcel()"><i class="fas fa-file-excel"></i> Excel</button>
+                            </div>
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>วันที่/เวลา</th>
+                                        <th>Device</th>
+                                        <th>DHT22 (°C)</th>
+                                        <th>Humidity (%)</th>
+                                        <th>DS18B20 (°C)</th>
+                                        <th>Voltage (V)</th>
+                                        <th>Current (A)</th>
+                                        <th>Power (W)</th>
+                                        <th>Light (W/m2)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dashTableBody">
+                                    <tr>
+                                        <td colspan="9" class="loading"><i class="fas fa-spinner fa-spin"></i> กำลังโหลด...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="table-footer">
+                            <div class="table-info">แสดง <span id="dashRecordCount">0</span> รายการ</div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ========== PAGE: ANALYSIS ========== -->
+    <div class="page" id="page-analysis">
+        <main class="main-content">
+            <div class="container">
+
+                <div class="info-box">
+                    <i class="fas fa-info-circle"></i>
+                    <div>
+                        <p><strong>วิธีอ่านผลวิเคราะห์:</strong> กราฟแนวโน้มเก็บข้อมูล <strong>ตลอดวัน</strong> ตามวันที่เลือก ส่วนการตัดสินสถานะและการจับคู่กับ Baseline ใช้ช่วงเวลาเริ่มต้น <strong>09:00–15:00 น.</strong> (ปรับได้) และคัดกรองค่าความเข้มรังสีขั้นต่ำก่อนคำนวณ Power/Irradiance</p>
+                        <p>ค่าความเข้มรังสีอ่านตรงจากฟิลด์ <code>light_intensity</code> ที่ API ส่งกลับและบันทึกจากเซนเซอร์ <strong>ไม่มีการแปลงหน่วยหรือสร้างค่ารังสีทดแทนในหน้าวิเคราะห์นี้</strong> โปรดตรวจให้แน่ใจว่าข้อมูลต้นทางเป็น W/m² ตามหน่วยที่แสดงบนหน้าจอ</p>
+                        <p>กราฟ Baseline จับคู่ข้อมูลที่ระดับรังสีใกล้กันและพิจารณาอุณหภูมิแผงจาก DS18B20 ด้วย หากอุณหภูมิหรือระดับรังสีไม่ใกล้เคียงกัน ระบบจะไม่ถือว่าเป็นคู่เปรียบเทียบที่เหมาะสมทั้งหมด สถานะแผงเป็นสัญญาณคัดกรองเบื้องต้น ไม่ได้ยืนยันว่าฝุ่นเป็นสาเหตุเพียงอย่างเดียว</p>
+                    </div>
+                </div>
+
+                <div class="status-banner" id="anaBanner">
+                    <div class="status-icon-lg" id="anaIcon"><i class="fas fa-spinner fa-spin"></i></div>
+                    <div class="status-info">
+                        <h2 id="anaTitle">กำลังโหลดข้อมูล...</h2>
+                        <p id="anaDesc">กรุณารอสักครู่</p>
+                    </div>
+                </div>
+
+                <section>
+                    <div class="cards-grid">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3>ดัชนีกำลังผลิตสัมพัทธ์</h3>
+                                <div class="card-icon efficiency"><i class="fas fa-bolt"></i></div>
+                            </div>
+                            <p><span class="card-value" id="effVal">--</span><span class="card-unit">%</span></p>
+                            <div class="progress-bar"><div class="progress-fill good" id="effBar" style="width:0%"></div></div>
+                            <p class="card-desc">เทียบกับค่า Power/Irradiance อ้างอิง</p>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">
+                                <h3>อัตราส่วน Power/Irradiance</h3>
+                                <div class="card-icon ratio"><i class="fas fa-balance-scale"></i></div>
+                            </div>
+                            <p><span class="card-value" id="ratioVal">--</span><span class="card-unit">W/(W/m²)</span></p>
+                            <p class="card-desc" id="ratioDesc">อัตราส่วนเฉลี่ยจากช่วงที่เลือก</p>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">
+                                <h3>ความสัมพันธ์ (R²)</h3>
+                                <div class="card-icon correlation"><i class="fas fa-project-diagram"></i></div>
+                            </div>
+                            <p><span class="card-value" id="corrVal">--</span></p>
+                            <p class="card-desc" id="corrDesc">R² ระหว่าง Irradiance กับ Power</p>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">
+                                <h3>กำลังผลิตเฉลี่ย</h3>
+                                <div class="card-icon production"><i class="fas fa-industry"></i></div>
+                            </div>
+                            <p><span class="card-value" id="avgPwrVal">--</span><span class="card-unit">W</span></p>
+                            <p class="card-desc" id="avgPwrDesc">เฉลี่ยเฉพาะช่วงเวลาที่ผ่านตัวกรอง</p>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="filter-bar">
+                    <div class="filter-item">
+                        <label><i class="fas fa-calendar"></i> จากวันที่</label>
+                        <input type="date" id="anaDateFrom">
+                    </div>
+                    <div class="filter-item">
+                        <label><i class="fas fa-calendar"></i> ถึงวันที่</label>
+                        <input type="date" id="anaDateTo">
+                    </div>
+                    <div class="filter-item">
+                        <label><i class="fas fa-sun"></i> เวลาเริ่มวิเคราะห์</label>
+                        <input type="time" id="anaTimeFrom" value="09:00">
+                    </div>
+                    <div class="filter-item">
+                        <label><i class="fas fa-sun"></i> เวลาสิ้นสุด</label>
+                        <input type="time" id="anaTimeTo" value="15:00">
+                    </div>
+                    <div class="filter-item">
+                        <label><i class="fas fa-gauge-high"></i> ความเข้มรังสีขั้นต่ำ (W/m²)</label>
+                        <input type="number" id="anaMinIrradiance" min="0" step="10" value="200">
+                    </div>
+                    <div class="filter-item">
+                        <label><i class="fas fa-calendar-check"></i> วันที่ Baseline (แผงสะอาด ถ้ามี)</label>
+                        <input type="date" id="anaBaselineDate">
+                        <small style="color:var(--text-tertiary)">เว้นว่างเพื่อเลือกวันอ้างอิงอัตโนมัติจากวันที่มี Power/Irradiance กลางวันสูง (ไม่ยืนยันว่าแผงสะอาด)</small>
+                    </div>
+                    <div class="filter-item">
+                        <label><i class="fas fa-scale-balanced"></i> ค่า Power/Irradiance อ้างอิง</label>
+                        <input type="number" id="anaBaselineRatio" min="0" step="0.001" value="0" placeholder="0 = ใช้ข้อมูล Baseline">
+                        <small style="color:var(--text-tertiary)">ใส่ค่าอ้างอิงจากการทดสอบแผงสะอาด หรือ 0 เพื่อคำนวณจากวัน Baseline</small>
+                    </div>
+                    <div class="filter-item">
+                        <label><i class="fas fa-sun"></i> ส่วนต่างรังสีสูงสุดที่ยอมรับ (W/m²)</label>
+                        <input type="number" id="anaIrrTolerance" min="0" step="10" value="75">
+                    </div>
+                    <div class="filter-item">
+                        <label><i class="fas fa-temperature-half"></i> ส่วนต่างอุณหภูมิแผงสูงสุด (°C)</label>
+                        <input type="number" id="anaTempTolerance" min="0" step="0.5" value="5">
+                    </div>
+                    <div class="filter-item">
+                        <label><i class="fas fa-list-ol"></i> จำนวนข้อมูลสูงสุดที่ดึง</label>
+                        <select id="anaLimit">
+                            <option value="500">500</option>
+                            <option value="1000">1,000</option>
+                            <option value="5000">5,000</option>
+                            <option value="10000">10,000</option>
+                            <option value="20000" selected>20,000</option>
+                        </select>
+                        <small style="color:var(--text-tertiary)">ดึงแยกวันสำหรับช่วงไม่เกิน 31 วัน; ช่วงยาวกว่านี้ขึ้นกับขีดจำกัดข้อมูลของ API</small>
+                    </div>
+                    <button class="btn btn-primary" onclick="anaFetchData()"><i class="fas fa-search"></i> วิเคราะห์</button>
+                    <button class="btn btn-outline" onclick="anaResetFilter()"><i class="fas fa-redo"></i> รีเซ็ต</button>
+                </div>
+
+                <section>
+                    <h3 class="section-title"><i class="fas fa-braille"></i> กราฟกระจาย: ความเข้มรังสี vs กำลังผลิต</h3>
+                    <div class="chart-card">
+                        <div class="chart-body"><canvas id="scatterChart"></canvas></div>
+                    </div>
+                </section>
+
+                <section>
+                    <h3 class="section-title"><i class="fas fa-chart-line"></i> แนวโน้มตามเวลา (ข้อมูลตลอดวัน)</h3>
+                    <p class="card-desc" style="margin:0 0 0.75rem 0">กราฟจะแสดงค่าทั้งวันในช่วงวันที่เลือก แม้ข้อมูลจะอยู่นอกช่วงหลัก 09:00–15:00 น. โดยค่า Power/Irradiance และดัชนีจะเว้นว่างในจุดที่รังสีต่ำกว่าเกณฑ์ เพื่อหลีกเลี่ยงการหารด้วยค่ารังสีที่ต่ำมาก</p>
+                    <div class="chart-grid2">
+                        <div class="chart-card">
+                            <div class="chart-title"><i class="fas fa-percentage"></i> ดัชนีกำลังผลิตสัมพัทธ์ตามเวลา</div>
+                            <div class="chart-body"><canvas id="effChart"></canvas></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-title"><i class="fas fa-balance-scale"></i> Power/Irradiance ตามเวลา</div>
+                            <div class="chart-body"><canvas id="ratioTrendChart"></canvas></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section>
+                    <h3 class="section-title"><i class="fas fa-temperature-half"></i> แนวโน้มอุณหภูมิแผง DS18B20 เทียบวันย้อนหลัง (ตลอดวัน)</h3>
+                    <div class="chart-card">
+                        <div class="chart-body"><canvas id="panelTempByDayChart"></canvas></div>
+                    </div>
+                </section>
+
+                <section>
+                    <h3 class="section-title"><i class="fas fa-scale-balanced"></i> เปรียบเทียบกำลังผลิตกับ Baseline ที่ระดับรังสีและอุณหภูมิใกล้เคียงกัน</h3>
+                    <p class="card-desc" style="margin:0 0 0.75rem 0">แกนนอนคือกำลังผลิตอ้างอิงจากข้อมูล Baseline ที่จับคู่กับระดับรังสีและอุณหภูมิแผงใกล้เคียงกัน แกนตั้งคือกำลังผลิตจริง จุดใต้เส้น 1:1 หมายถึงผลิตได้น้อยกว่า Baseline ภายใต้คู่เปรียบเทียบที่หาได้</p>
+                    <div class="chart-card">
+                        <div class="chart-body"><canvas id="baselineChart"></canvas></div>
+                        <div class="table-footer"><div class="table-info" id="baselineMatchInfo">ยังไม่มีข้อมูลคู่เทียบ Baseline</div></div>
+                    </div>
+                </section>
+
+                <section>
+                    <h3 class="section-title"><i class="fas fa-layer-group"></i> ความเข้มรังสีจริง vs กำลังผลิตตามเวลา (ตลอดวัน)</h3>
+                    <div class="chart-card">
+                        <div class="chart-body"><canvas id="comparisonChart"></canvas></div>
+                    </div>
+                </section>
+
+                <section>
+                    <div class="table-card">
+                        <div class="table-header">
+                            <h3><i class="fas fa-table"></i> ตารางวิเคราะห์ค่าประสิทธิภาพสัมพัทธ์</h3>
+                            <div class="table-actions">
+                                <button class="btn btn-success" onclick="anaExportCSV()"><i class="fas fa-file-csv"></i> CSV ช่วงหลัก</button>
+                                <button class="btn btn-info" onclick="anaExportExcel()"><i class="fas fa-file-excel"></i> Excel ช่วงหลัก</button>
+                                <button class="btn btn-secondary" onclick="anaExportAllDayCSV()"><i class="fas fa-file-csv"></i> CSV ตลอดวัน</button>
+                            </div>
+                        </div>
+                        <div class="table-footer"><div class="table-info" id="anaTableCount">ยังไม่มีข้อมูล</div></div>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>วันที่/เวลา</th>
+                                        <th>ความเข้มรังสีจริง (W/m²)</th>
+                                        <th>กำลังไฟจริง (W)</th>
+                                        <th>อุณหภูมิแผง (°C)</th>
+                                        <th>Power/Irradiance</th>
+                                        <th>Baseline คาดหมาย (W)</th>
+                                        <th>ดัชนีสัมพัทธ์ (%)</th>
+                                        <th>สถานะ/ฐานการเทียบ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="anaTableBody">
+                                    <tr>
+                                        <td colspan="8" class="loading"><i class="fas fa-spinner fa-spin"></i> กำลังโหลด...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 ESP32 Solar System | Monitor & Analysis</p>
+        </div>
+    </footer>
+
+    <!-- Loading -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>กำลังโหลดข้อมูล...</p>
+        </div>
+    </div>
+
+    <script>
+        // ========= Configuration =========
+        const API_BASE_URL = 'https://script.google.com/macros/s/AKfycbzNpUmbABOPtEwWaeRviQPn_JMVlhX-Cc5PCmAv7DpLbxhg8qhS7J9K7YzJU3Lw-aRo/exec';
+        const UPDATE_INTERVAL = 30000;
+        const DEFAULT_MIN_IRRADIANCE = 200; // W/m²; adjustable from the analysis filters
+        const STATUS_CLEAN = 85;
+        const STATUS_WARNING = 65;
+
+        let activePage = 'dashboard';
+        let dashCharts = {};
+        let anaCharts = {};
+        let dashAllData = [];
+        let dashFiltered = [];
+        let anaAllData = [];
+        let anaData = [];
+        let anaTrendData = [];
+        let anaBaselinePairs = [];
+        let anaBaselineRows = [];
+        let anaBaselineDateUsed = '';
+        let anaBaselineWasAutomatic = true;
+        let dashFirstLoad = true;
+        let dashTimer = null;
+        let dashChartsReady = false;
+        let anaChartsReady = false;
+
+        window.addEventListener('error', (e) => {
+            console.error('JavaScript error:', e.message);
+            showLoading(false);
+        });
+        window.addEventListener('unhandledrejection', (e) => {
+            console.error('Unhandled promise rejection:', e.reason);
+            showLoading(false);
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                dashInitDates();
+                anaInitDates();
+                dashInitCharts();
+                dashChartsReady = true;
+                dashFetchData();
+                // Refresh historical data less aggressively to avoid repeatedly fetching very large ranges.
+                dashTimer = setInterval(() => {
+                    if (activePage === 'dashboard') dashFetchData(true);
+                }, UPDATE_INTERVAL);
+            } catch (err) {
+                console.error('Initialization error:', err);
+                showLoading(false);
+            }
+        });
+
+        function switchPage(page, button) {
+            activePage = page;
+            document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
+            document.querySelectorAll('.nav-link').forEach(el => el.classList.toggle('active', el === button));
+            if (page === 'analysis') {
+                if (!anaChartsReady) {
+                    anaInitCharts();
+                    anaChartsReady = true;
+                }
+                anaFetchData();
+                setTimeout(() => Object.values(anaCharts).forEach(c => c && c.resize()), 50);
+            } else {
+                setTimeout(() => Object.values(dashCharts).forEach(c => c && c.resize()), 50);
+            }
+        }
+
+        // ========= Shared utilities =========
+        function showLoading(show) {
+            const overlay = document.getElementById('loadingOverlay');
+            if (overlay) overlay.classList.toggle('active', !!show);
+        }
+        function num(value) {
+            if (value === null || value === undefined || value === '') return NaN;
+            const n = Number(value);
+            return Number.isFinite(n) ? n : NaN;
+        }
+        function formatNumber(value, decimals = 1) {
+            const n = num(value);
+            return Number.isFinite(n) ? n.toLocaleString('th-TH', {minimumFractionDigits: decimals, maximumFractionDigits: decimals}) : '--';
+        }
+        function formatDateTime(dateValue) {
+            const d = dateValue instanceof Date ? dateValue : new Date(dateValue);
+            if (Number.isNaN(d.getTime())) return '--';
+            return d.toLocaleString('th-TH', {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+        }
+        function localDateKey(dateValue) {
+            const d = dateValue instanceof Date ? dateValue : new Date(dateValue);
+            if (Number.isNaN(d.getTime())) return String(dateValue || '').slice(0, 10);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+        function localDateInputValue(d) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+        function localTimeKey(dateValue) {
+            const d = dateValue instanceof Date ? dateValue : new Date(dateValue);
+            if (Number.isNaN(d.getTime())) return '';
+            return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+        function sortByDatetime(records) {
+            return [...records].filter(r => r && r.datetime).sort((a, b) => new Date(a.datetime).getTime() - new Date(b.datetime).getTime());
+        }
+        function downsample(records, maxPoints = 800) {
+            if (records.length <= maxPoints) return records;
+            const step = Math.ceil(records.length / maxPoints);
+            const sampled = records.filter((_, idx) => idx % step === 0);
+            if (sampled[sampled.length - 1] !== records[records.length - 1]) sampled.push(records[records.length - 1]);
+            return sampled;
+        }
+        function downloadFile(content, filename, mimeType = 'text/plain;charset=utf-8') {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+        function csvEscape(value) {
+            const s = value === null || value === undefined ? '' : String(value);
+            return `"${s.replace(/"/g, '""')}"`;
+        }
+        function downloadCSV(rows, filename) {
+            if (!rows || !rows.length) { alert('ไม่มีข้อมูลสำหรับส่งออก'); return; }
+            const columns = Object.keys(rows[0]);
+            const csv = '\uFEFF' + [columns.map(csvEscape).join(','), ...rows.map(row => columns.map(k => csvEscape(row[k])).join(','))].join('\r\n');
+            downloadFile(csv, filename, 'text/csv;charset=utf-8');
+        }
+        function downloadExcel(rows, filename, fallbackRows) {
+            if (!rows || !rows.length) { alert('ไม่มีข้อมูลสำหรับส่งออก'); return; }
+            if (window.XLSX) {
+                const ws = XLSX.utils.json_to_sheet(rows);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'ข้อมูล');
+                XLSX.writeFile(wb, filename);
+            } else {
+                alert('ไม่พบไลบรารี Excel จึงส่งออกเป็น CSV แทน');
+                downloadCSV(fallbackRows || rows, filename.replace(/\.xlsx$/i, '.csv'));
+            }
+        }
+        function downloadChart(chartId) {
+            const canvas = document.getElementById(chartId);
+            if (!canvas) return;
+            const link = document.createElement('a');
+            link.download = `${chartId}_${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+        function updateStatus(isOnline, message) {
+            const badge = document.getElementById('statusBadge');
+            if (!badge) return;
+            badge.classList.toggle('online', !!isOnline);
+            badge.classList.toggle('offline', !isOnline);
+            const label = badge.querySelector('.status-text');
+            if (label) label.textContent = message || (isOnline ? 'เชื่อมต่อแล้ว' : 'ไม่สามารถเชื่อมต่อ');
+        }
+        async function fetchHistory(limit, from, to) {
+            const params = new URLSearchParams({ action: 'history', limit: String(limit || 10000) });
+            // Server versions that support date queries can reduce payload. Client filtering still applies if ignored.
+            if (from) params.set('from', from);
+            if (to) params.set('to', to);
+            const response = await fetch(`${API_BASE_URL}?${params.toString()}`, { cache: 'no-store' });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const json = await response.json();
+            if (json.status !== 'success' || !Array.isArray(json.data)) {
+                throw new Error(json.message || 'รูปแบบข้อมูลจาก API ไม่ถูกต้อง');
+            }
+            return sortByDatetime(json.data);
+        }
+
+        // ========= Dashboard =========
+        function dashInitDates() {
+            const today = new Date();
+            const from = new Date(today);
+            from.setDate(today.getDate() - 7);
+            document.getElementById('dashDateFrom').value = localDateInputValue(from);
+            document.getElementById('dashDateTo').value = localDateInputValue(today);
+        }
+        async function dashFetchData(silent = false) {
+            if (dashFirstLoad && !silent) showLoading(true);
+            try {
+                const limit = document.getElementById('dashLimit').value || '10000';
+                const from = document.getElementById('dashDateFrom').value;
+                const to = document.getElementById('dashDateTo').value;
+                dashAllData = await fetchHistory(limit, from, to);
+                dashApplyFilter();
+                updateStatus(true);
+            } catch (err) {
+                console.error('Dashboard API error:', err);
+                updateStatus(false);
+                if (!dashAllData.length) {
+                    document.getElementById('dashTableBody').innerHTML = `<tr><td colspan="9" class="loading">โหลดข้อมูลไม่สำเร็จ: ${String(err.message || err)}</td></tr>`;
+                    document.getElementById('dashRecordCount').textContent = '0';
+                }
+            } finally {
+                if (dashFirstLoad) {
+                    showLoading(false);
+                    dashFirstLoad = false;
+                }
+            }
+        }
+        function dashApplyFilter() {
+            const from = document.getElementById('dashDateFrom').value;
+            const to = document.getElementById('dashDateTo').value;
+            const device = document.getElementById('dashDevice').value;
+            dashFiltered = dashAllData.filter(item => {
+                const key = localDateKey(item.datetime);
+                if (from && key < from) return false;
+                if (to && key > to) return false;
+                if (device !== 'all' && item.device_id !== device) return false;
+                return true;
+            });
+            dashUpdateUI();
+            dashUpdateCharts();
+            dashUpdateTable();
+        }
+        function dashResetFilter() {
+            dashInitDates();
+            document.getElementById('dashDevice').value = 'all';
+            document.getElementById('dashLimit').value = '10000';
+            dashFetchData();
+        }
+        function dashUpdateUI() {
+            const ids = ['dht22Temp', 'humidity', 'ds18b20Temp', 'voltage', 'current', 'power', 'light', 'lastUpdate'];
+            if (!dashFiltered.length) {
+                ids.forEach(id => document.getElementById(id).textContent = '--');
+                return;
+            }
+            const latest = dashFiltered[dashFiltered.length - 1];
+            document.getElementById('dht22Temp').textContent = formatNumber(latest.dht22_temperature);
+            document.getElementById('humidity').textContent = formatNumber(latest.dht22_humidity);
+            document.getElementById('ds18b20Temp').textContent = formatNumber(latest.ds18b20_temperature);
+            document.getElementById('voltage').textContent = formatNumber(latest.voltage, 2);
+            document.getElementById('current').textContent = formatNumber(latest.current, 2);
+            document.getElementById('power').textContent = formatNumber(latest.power, 2);
+            document.getElementById('light').textContent = formatNumber(latest.light_intensity, 1);
+            document.getElementById('lastUpdate').textContent = formatDateTime(latest.datetime);
+        }
+        function baseLineOptions() {
+            return {
+                responsive: true, maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { display: true, position: 'top' } },
+                scales: {
+                    x: { grid: { display: false }, ticks: { maxTicksLimit: 12, maxRotation: 0 } },
+                    y: { beginAtZero: false, grid: { color: '#F3F4F6' } }
+                }
+            };
+        }
+        function dashInitCharts() {
+            if (!window.Chart) throw new Error('Chart.js โหลดไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต');
+            const common = baseLineOptions();
+            dashCharts.temp = new Chart(document.getElementById('tempChart'), {
+                type: 'line', data: { labels: [], datasets: [
+                    { label: 'DHT22 (°C)', data: [], borderColor: '#F59E0B', backgroundColor: 'rgba(245,158,11,0.1)', tension: 0.25, fill: false, pointRadius: 0 },
+                    { label: 'DS18B20 (°C)', data: [], borderColor: '#8B5CF6', backgroundColor: 'rgba(139,92,246,0.1)', tension: 0.25, fill: false, pointRadius: 0 }
+                ]}, options: common
+            });
+            dashCharts.humidity = new Chart(document.getElementById('humidityChart'), {
+                type: 'line', data: { labels: [], datasets: [
+                    { label: 'ความชื้น (%)', data: [], borderColor: '#3B82F6', backgroundColor: 'rgba(59,130,246,0.1)', tension: 0.25, fill: true, pointRadius: 0 }
+                ]}, options: {...common, scales: {...common.scales, y: {...common.scales.y, beginAtZero: true, suggestedMax: 100, title: {display: true, text: '%'}}}}
+            });
+            dashCharts.power = new Chart(document.getElementById('powerChart'), {
+                type: 'line', data: { labels: [], datasets: [
+                    { label: 'แรงดัน (V)', data: [], borderColor: '#F59E0B', tension: 0.2, pointRadius: 0, yAxisID: 'y' },
+                    { label: 'กระแส (A)', data: [], borderColor: '#10B981', tension: 0.2, pointRadius: 0, yAxisID: 'y1' },
+                    { label: 'กำลังไฟ (W)', data: [], borderColor: '#6366F1', tension: 0.2, pointRadius: 0, yAxisID: 'y2' }
+                ]}, options: {...common, scales: {
+                    x: common.scales.x,
+                    y: {type: 'linear', position: 'left', title: {display: true, text: 'V'}, grid: {color: '#F3F4F6'}},
+                    y1: {type: 'linear', position: 'right', title: {display: true, text: 'A'}, grid: {drawOnChartArea: false}},
+                    y2: {type: 'linear', position: 'right', offset: true, title: {display: true, text: 'W'}, grid: {drawOnChartArea: false}}
+                }}
+            });
+            dashCharts.light = new Chart(document.getElementById('lightChart'), {
+                type: 'line', data: { labels: [], datasets: [
+                    { label: 'ความเข้มรังสี (W/m²)', data: [], borderColor: '#F59E0B', backgroundColor: 'rgba(251,191,36,0.14)', tension: 0.2, fill: true, pointRadius: 0 }
+                ]}, options: {...common, scales: {...common.scales, y: {...common.scales.y, beginAtZero: true, title: {display: true, text: 'W/m²'}}}}
+            });
+        }
+        function dashUpdateCharts() {
+            if (!dashChartsReady || !dashCharts.temp) return;
+            const data = downsample(dashFiltered, 800);
+            const labels = data.map(i => localTimeKey(i.datetime));
+            const set = (chart, datasets) => {
+                chart.data.labels = labels;
+                datasets.forEach((values, idx) => chart.data.datasets[idx].data = values);
+                chart.update('none');
+            };
+            set(dashCharts.temp, [data.map(i => num(i.dht22_temperature)), data.map(i => num(i.ds18b20_temperature))]);
+            set(dashCharts.humidity, [data.map(i => num(i.dht22_humidity))]);
+            set(dashCharts.power, [data.map(i => num(i.voltage)), data.map(i => num(i.current)), data.map(i => num(i.power))]);
+            set(dashCharts.light, [data.map(i => num(i.light_intensity))]);
+        }
+        function dashUpdateTable() {
+            const tbody = document.getElementById('dashTableBody');
+            if (!dashFiltered.length) {
+                tbody.innerHTML = '<tr><td colspan="9" class="loading">ไม่พบข้อมูลตามวันที่หรืออุปกรณ์ที่เลือก</td></tr>';
+                document.getElementById('dashRecordCount').textContent = '0';
+                return;
+            }
+            const rows = dashFiltered.slice(-200).reverse();
+            tbody.innerHTML = rows.map(i => `<tr>
+                <td>${formatDateTime(i.datetime)}</td><td>${String(i.device_id || '--')}</td>
+                <td>${formatNumber(i.dht22_temperature)}</td><td>${formatNumber(i.dht22_humidity)}</td>
+                <td>${formatNumber(i.ds18b20_temperature)}</td><td>${formatNumber(i.voltage, 2)}</td>
+                <td>${formatNumber(i.current, 2)}</td><td>${formatNumber(i.power, 2)}</td>
+                <td>${formatNumber(i.light_intensity, 1)}</td></tr>`).join('');
+            document.getElementById('dashRecordCount').textContent = `${dashFiltered.length.toLocaleString('th-TH')} (แสดงตารางล่าสุด ${rows.length.toLocaleString('th-TH')} รายการ)`;
+        }
+        function dashExportRows() {
+            return dashFiltered.map(i => ({
+                'วันที่/เวลา': formatDateTime(i.datetime), 'อุปกรณ์': i.device_id || '',
+                'อุณหภูมิ DHT22 (°C)': num(i.dht22_temperature), 'ความชื้น (%)': num(i.dht22_humidity),
+                'อุณหภูมิ DS18B20 (°C)': num(i.ds18b20_temperature), 'แรงดัน (V)': num(i.voltage),
+                'กระแส (A)': num(i.current), 'กำลังไฟ (W)': num(i.power), 'ความเข้มรังสี (W/m²)': num(i.light_intensity)
+            }));
+        }
+        function dashExportCSV() { downloadCSV(dashExportRows(), 'solar_sensor_data.csv'); }
+        function dashExportExcel() { downloadExcel(dashExportRows(), 'solar_sensor_data.xlsx'); }
+
+        // ========= Panel analysis =========
+        // light_intensity is consumed exactly as stored/returned by the sensor API; this module does not convert lux to W/m².
+        function anaInitDates() {
+            const today = new Date();
+            const from = new Date(today);
+            from.setDate(today.getDate() - 7);
+            document.getElementById('anaDateFrom').value = localDateInputValue(from);
+            document.getElementById('anaDateTo').value = localDateInputValue(today);
+            document.getElementById('anaTimeFrom').value = '09:00';
+            document.getElementById('anaTimeTo').value = '15:00';
+            document.getElementById('anaMinIrradiance').value = DEFAULT_MIN_IRRADIANCE;
+            document.getElementById('anaBaselineDate').value = '';
+            document.getElementById('anaBaselineRatio').value = '0';
+            document.getElementById('anaIrrTolerance').value = '75';
+            document.getElementById('anaTempTolerance').value = '5';
+        }
+
+        function anaEnumerateDates(from, to) {
+            if (!from || !to) return from ? [from] : to ? [to] : [];
+            const [fy, fm, fd] = from.split('-').map(Number);
+            const [ty, tm, td] = to.split('-').map(Number);
+            const start = new Date(fy, fm - 1, fd);
+            const end = new Date(ty, tm - 1, td);
+            const dates = [];
+            for (const cur = new Date(start); cur <= end && dates.length < 370; cur.setDate(cur.getDate() + 1)) dates.push(localDateInputValue(cur));
+            return dates;
+        }
+
+        async function anaFetchData() {
+            try {
+                const limit = document.getElementById('anaLimit').value || '20000';
+                const from = document.getElementById('anaDateFrom').value;
+                const to = document.getElementById('anaDateTo').value;
+                const baselineDate = document.getElementById('anaBaselineDate').value;
+                if (from && to && from > to) {
+                    resetAnalysisResults('ช่วงวันที่ไม่ถูกต้อง', 'วันที่เริ่มต้นต้องไม่มากกว่าวันที่สิ้นสุด');
+                    return;
+                }
+                // Query one calendar day at a time for ranges up to 31 days. This avoids a single history limit
+                // silently truncating multi-day trends when the ESP32 publishes every few seconds.
+                const selectedDates = anaEnumerateDates(from, to);
+                const fetchDates = [...selectedDates];
+                if (baselineDate && !fetchDates.includes(baselineDate)) fetchDates.push(baselineDate);
+                fetchDates.sort();
+                if (fetchDates.length > 31) {
+                    const queryFrom = baselineDate && (!from || baselineDate < from) ? baselineDate : from;
+                    const queryTo = baselineDate && (!to || baselineDate > to) ? baselineDate : to;
+                    anaAllData = await fetchHistory(limit, queryFrom, queryTo);
+                } else {
+                    const responses = await Promise.all(fetchDates.map(async date => ({ date, rows: await fetchHistory(limit, date, date) })));
+                    const missedDays = responses.filter(result => result.rows.length > 0 && !result.rows.some(row => localDateKey(row.datetime) === result.date));
+                    if (missedDays.length > Math.max(1, Math.floor(fetchDates.length / 2))) {
+                        // Compatibility fallback for an API version that ignores date parameters.
+                        const queryFrom = baselineDate && (!from || baselineDate < from) ? baselineDate : from;
+                        const queryTo = baselineDate && (!to || baselineDate > to) ? baselineDate : to;
+                        anaAllData = await fetchHistory(limit, queryFrom, queryTo);
+                    } else {
+                        anaAllData = sortByDatetime(responses.flatMap(result => result.rows).filter(row => fetchDates.includes(localDateKey(row.datetime))));
+                        const unique = new Map();
+                        anaAllData.forEach(row => unique.set(`${row.datetime}|${row.device_id || ''}`, row));
+                        anaAllData = sortByDatetime([...unique.values()]);
+                    }
+                }
+                anaProcess();
+            } catch (err) {
+                console.error('Analysis API error:', err);
+                resetAnalysisResults('ไม่สามารถโหลดข้อมูลได้', String(err.message || err));
+            }
+        }
+
+        function anaResetFilter() {
+            anaInitDates();
+            document.getElementById('anaLimit').value = '20000';
+            anaFetchData();
+        }
+
+        function percentile(values, p) {
+            const clean = values.filter(Number.isFinite).sort((a, b) => a - b);
+            if (!clean.length) return 0;
+            const index = (clean.length - 1) * p;
+            const lo = Math.floor(index), hi = Math.ceil(index);
+            if (lo === hi) return clean[lo];
+            return clean[lo] + (clean[hi] - clean[lo]) * (index - lo);
+        }
+        function median(values) { return percentile(values, 0.5); }
+        function anaNormalizeRecord(item) {
+            return {
+                ...item,
+                _date: localDateKey(item.datetime),
+                _time: localTimeKey(item.datetime),
+                _irradiance: num(item.light_intensity), // raw sensor-recorded value; no conversion
+                _power: num(item.power),
+                _panelTemp: num(item.ds18b20_temperature)
+            };
+        }
+        function anaValidRecord(item, minIrradiance) {
+            return Number.isFinite(item._irradiance) && item._irradiance >= minIrradiance &&
+                Number.isFinite(item._power) && item._power >= 0;
+        }
+        function anaInWindow(item, timeFrom, timeTo) {
+            return !!item._time && item._time >= timeFrom && item._time <= timeTo;
+        }
+        function anaDailyRatioScore(records) {
+            const ratios = records.map(i => i._power / i._irradiance).filter(v => Number.isFinite(v) && v > 0);
+            return { score: median(ratios), count: ratios.length };
+        }
+        function anaChooseBaselineDate(records) {
+            const byDate = new Map();
+            records.forEach(row => {
+                if (!byDate.has(row._date)) byDate.set(row._date, []);
+                byDate.get(row._date).push(row);
+            });
+            let best = null;
+            for (const [date, rows] of byDate.entries()) {
+                const score = anaDailyRatioScore(rows);
+                // Prefer days with at least 3 usable samples; allow fewer only if all days are sparse.
+                if (!score.count) continue;
+                const candidate = { date, rows, score: score.score, count: score.count, hasEnough: score.count >= 3 };
+                if (!best || (candidate.hasEnough && !best.hasEnough) ||
+                    (candidate.hasEnough === best.hasEnough && candidate.score > best.score)) best = candidate;
+            }
+            return best;
+        }
+        function anaMatchBaseline(currentRows, baselineRows, irradianceTolerance, temperatureTolerance) {
+            const pairs = [];
+            currentRows.forEach(current => {
+                const candidates = baselineRows.filter(base => {
+                    if (base.datetime === current.datetime && String(base.device_id || '') === String(current.device_id || '')) return false;
+                    const deltaI = Math.abs(current._irradiance - base._irradiance);
+                    if (deltaI > irradianceTolerance) return false;
+                    // Where both panel temperatures exist, require them to be close too.
+                    if (Number.isFinite(current._panelTemp) && Number.isFinite(base._panelTemp) &&
+                        Math.abs(current._panelTemp - base._panelTemp) > temperatureTolerance) return false;
+                    return true;
+                }).map(base => {
+                    const deltaI = Math.abs(current._irradiance - base._irradiance);
+                    const hasTempPair = Number.isFinite(current._panelTemp) && Number.isFinite(base._panelTemp);
+                    const deltaT = hasTempPair ? Math.abs(current._panelTemp - base._panelTemp) : NaN;
+                    const score = deltaI / Math.max(irradianceTolerance, 1) +
+                        (hasTempPair ? deltaT / Math.max(temperatureTolerance, 0.5) : 1.5);
+                    return { base, score, deltaI, deltaT, hasTempPair };
+                }).sort((a, b) => a.score - b.score);
+                if (!candidates.length) return;
+                const chosen = candidates.slice(0, Math.min(5, candidates.length));
+                const expectedPower = median(chosen.map(c => c.base._power).filter(Number.isFinite));
+                if (!Number.isFinite(expectedPower) || expectedPower <= 0) return;
+                const validTemps = chosen.filter(c => Number.isFinite(c.base._panelTemp)).map(c => c.base._panelTemp);
+                const baseIrr = median(chosen.map(c => c.base._irradiance));
+                const baseTemp = validTemps.length ? median(validTemps) : NaN;
+                const pairedTemp = Number.isFinite(current._panelTemp) && Number.isFinite(baseTemp);
+                const deltaTemp = pairedTemp ? current._panelTemp - baseTemp : NaN;
+                const pair = {
+                    ...current,
+                    baselineExpectedPower: expectedPower,
+                    baselineMatchedIrradiance: baseIrr,
+                    baselinePanelTemp: baseTemp,
+                    deltaPanelTemp: deltaTemp,
+                    irradianceDelta: current._irradiance - baseIrr,
+                    matchedIndex: (current._power / expectedPower) * 100,
+                    matchedPowerDeltaPct: ((current._power / expectedPower) - 1) * 100,
+                    temperatureMatched: pairedTemp,
+                    matchedRecords: chosen.length,
+                    _matchScore: chosen[0].score
+                };
+                pair.power_irradiance = pair._power / pair._irradiance;
+                pair.efficiency = pair.matchedIndex;
+                pair.status = pair.efficiency >= STATUS_CLEAN ? 'clean' : pair.efficiency >= STATUS_WARNING ? 'warning' : 'dirty';
+                pairs.push(pair);
+            });
+            return pairs;
+        }
+
+        function resetAnalysisResults(title, description) {
+            document.getElementById('anaTitle').textContent = title;
+            document.getElementById('anaDesc').textContent = description;
+            ['effVal', 'ratioVal', 'corrVal', 'avgPwrVal'].forEach(id => document.getElementById(id).textContent = '--');
+            document.getElementById('effBar').style.width = '0%';
+            document.getElementById('effBar').className = 'progress-fill';
+            document.getElementById('ratioDesc').textContent = 'ยังไม่มีข้อมูล';
+            document.getElementById('corrDesc').textContent = 'ยังคำนวณไม่ได้';
+            document.getElementById('avgPwrDesc').textContent = 'ยังไม่มีข้อมูล';
+            anaData = [];
+            anaTrendData = [];
+            anaBaselinePairs = [];
+            anaBaselineRows = [];
+            if (anaChartsReady) {
+                Object.values(anaCharts).forEach(chart => {
+                    chart.data.labels = [];
+                    chart.data.datasets.forEach(ds => ds.data = []);
+                    chart.update('none');
+                });
+            }
+            const table = document.getElementById('anaTableBody');
+            if (table) table.innerHTML = '<tr><td colspan="8" class="loading">ไม่พบข้อมูลสำหรับเงื่อนไขที่เลือก</td></tr>';
+            const baselineInfo = document.getElementById('baselineMatchInfo');
+            if (baselineInfo) baselineInfo.textContent = 'ยังไม่มีข้อมูลคู่เทียบ Baseline';
+            const banner = document.getElementById('anaBanner');
+            const icon = document.getElementById('anaIcon');
+            banner.classList.remove('clean', 'warning', 'dirty');
+            icon.classList.remove('clean', 'warning', 'dirty');
+            icon.innerHTML = '<i class="fas fa-info-circle"></i>';
+        }
+
+        function anaProcess() {
+            const from = document.getElementById('anaDateFrom').value;
+            const to = document.getElementById('anaDateTo').value;
+            const timeFrom = document.getElementById('anaTimeFrom').value || '09:00';
+            const timeTo = document.getElementById('anaTimeTo').value || '15:00';
+            const minIrradiance = Math.max(0, num(document.getElementById('anaMinIrradiance').value) || 0);
+            const customBaseline = Math.max(0, num(document.getElementById('anaBaselineRatio').value) || 0);
+            const requestedBaselineDate = document.getElementById('anaBaselineDate').value;
+            const irradianceTolerance = Math.max(0, num(document.getElementById('anaIrrTolerance').value) || 0);
+            const temperatureTolerance = Math.max(0, num(document.getElementById('anaTempTolerance').value) || 0);
+            if (timeFrom > timeTo) {
+                resetAnalysisResults('ช่วงเวลาไม่ถูกต้อง', 'เวลาเริ่มต้นต้องไม่มากกว่าเวลาสิ้นสุด');
+                return;
+            }
+
+            // Keep the entire selected date range for all-day plots. Only the primary comparison set is time/radiation-filtered.
+            const rangeRows = anaAllData.filter(item => {
+                const date = localDateKey(item.datetime);
+                return (!from || date >= from) && (!to || date <= to);
+            }).map(anaNormalizeRecord).filter(i => Number.isFinite(i._irradiance) && i._irradiance >= 0 && Number.isFinite(i._power) && i._power >= 0);
+            anaTrendData = rangeRows;
+            if (!rangeRows.length) {
+                resetAnalysisResults('ไม่มีข้อมูลในช่วงวันที่เลือก', 'ไม่พบข้อมูลเซนเซอร์จาก API สำหรับวันที่นี้ ตรวจสอบการบันทึกข้อมูลหรือเลือกวันย้อนหลัง');
+                return;
+            }
+
+            // Reference records can be outside the date range if the user deliberately chose another baseline day.
+            let primaryRows = rangeRows.filter(i => anaInWindow(i, timeFrom, timeTo) && anaValidRecord(i, minIrradiance));
+            let baselineRows = [];
+            let baselineDateUsed = '';
+            let baselineWasAutomatic = false;
+            let baselineWarning = '';
+            if (requestedBaselineDate) {
+                baselineRows = anaAllData.filter(item => localDateKey(item.datetime) === requestedBaselineDate)
+                    .map(anaNormalizeRecord)
+                    .filter(i => anaInWindow(i, timeFrom, timeTo) && anaValidRecord(i, minIrradiance));
+                if (baselineRows.length) {
+                    baselineDateUsed = requestedBaselineDate;
+                } else {
+                    baselineWarning = `ไม่พบข้อมูล Baseline ที่ผ่านตัวกรองในวันที่ ${requestedBaselineDate}; ใช้วันอ้างอิงอัตโนมัติแทน`;
+                }
+            }
+            if (!baselineRows.length) {
+                baselineWasAutomatic = true;
+                const picked = anaChooseBaselineDate(primaryRows);
+                if (picked) {
+                    baselineDateUsed = picked.date;
+                    baselineRows = picked.rows;
+                }
+            }
+
+            if (!primaryRows.length) {
+                // Do not erase the all-day profiles merely because there is no point suitable for the daytime comparison.
+                anaData = [];
+                anaBaselineRows = baselineRows;
+                anaBaselineDateUsed = baselineDateUsed;
+                anaBaselineWasAutomatic = baselineWasAutomatic;
+                anaUpdateRawTrendCharts(rangeRows, minIrradiance, 0, []);
+                anaUpdatePanelTempByDay(rangeRows);
+                anaUpdateScatter([], 0);
+                anaUpdateBaselineChart([]);
+                anaUpdateTable([]);
+                ['effVal', 'ratioVal', 'corrVal', 'avgPwrVal'].forEach(id => document.getElementById(id).textContent = '--');
+                document.getElementById('effBar').style.width = '0%';
+                document.getElementById('anaTitle').textContent = 'ยังไม่มีจุดข้อมูลสำหรับช่วงเปรียบเทียบหลัก';
+                document.getElementById('anaDesc').textContent = `ยังคงแสดงกราฟข้อมูลตลอดวัน แต่ไม่มีจุดที่ผ่านเวลา ${timeFrom}–${timeTo} และความเข้มรังสีขั้นต่ำ ${formatNumber(minIrradiance, 0)} ตามตัวกรอง${baselineWarning ? ' • ' + baselineWarning : ''}`;
+                document.getElementById('ratioDesc').textContent = 'ไม่มีข้อมูลผ่านตัวกรอง';
+                document.getElementById('corrDesc').textContent = 'ยังคำนวณไม่ได้';
+                document.getElementById('avgPwrDesc').textContent = 'ไม่มีข้อมูลช่วงหลัก';
+                document.getElementById('baselineMatchInfo').textContent = 'ไม่มีจุดข้อมูลหลักที่ใช้จับคู่กับ Baseline ได้';
+                const banner = document.getElementById('anaBanner');
+                const icon = document.getElementById('anaIcon');
+                banner.classList.remove('clean', 'warning', 'dirty');
+                icon.classList.remove('clean', 'warning', 'dirty');
+                icon.innerHTML = '<i class="fas fa-info-circle"></i>';
+                return;
+            }
+
+            // Avoid comparing a baseline day to itself where multiple dates are available.
+            const distinctPrimaryDates = [...new Set(primaryRows.map(i => i._date))];
+            let comparisonRows = primaryRows;
+            if (baselineDateUsed && distinctPrimaryDates.length > 1) {
+                const withoutBaselineDay = primaryRows.filter(i => i._date !== baselineDateUsed);
+                if (withoutBaselineDay.length) comparisonRows = withoutBaselineDay;
+            }
+
+            let positiveRatios = baselineRows.map(i => i._power / i._irradiance).filter(r => Number.isFinite(r) && r > 0);
+            if (!positiveRatios.length) positiveRatios = primaryRows.map(i => i._power / i._irradiance).filter(r => Number.isFinite(r) && r > 0);
+            const baselineRatio = customBaseline > 0 ? customBaseline : median(positiveRatios);
+            if (!(baselineRatio > 0)) {
+                resetAnalysisResults('ข้อมูลยังไม่พอวิเคราะห์', 'ไม่สามารถหา Power/Irradiance อ้างอิงได้ ตรวจสอบกำลังผลิตและค่าความเข้มรังสีจากเซนเซอร์');
+                return;
+            }
+
+            anaBaselineRows = baselineRows;
+            anaBaselineDateUsed = baselineDateUsed;
+            anaBaselineWasAutomatic = baselineWasAutomatic;
+            anaBaselinePairs = anaMatchBaseline(comparisonRows, baselineRows, irradianceTolerance, temperatureTolerance);
+            const pairByTime = new Map(anaBaselinePairs.map(p => [`${p.datetime}|${p.device_id || ''}`, p]));
+
+            // The table/status set remains the main user-selected time window; trends remain all-day.
+            anaData = comparisonRows.map(row => {
+                const pair = pairByTime.get(`${row.datetime}|${row.device_id || ''}`);
+                const ratio = row._power / row._irradiance;
+                const index = pair ? pair.matchedIndex : (ratio / baselineRatio) * 100;
+                return {
+                    ...row,
+                    power_irradiance: ratio,
+                    baselineExpectedPower: pair ? pair.baselineExpectedPower : NaN,
+                    baselineMatchedIrradiance: pair ? pair.baselineMatchedIrradiance : NaN,
+                    baselinePanelTemp: pair ? pair.baselinePanelTemp : NaN,
+                    deltaPanelTemp: pair ? pair.deltaPanelTemp : NaN,
+                    matchedIndex: pair ? pair.matchedIndex : NaN,
+                    temperatureMatched: pair ? pair.temperatureMatched : false,
+                    efficiency: index,
+                    status: index >= STATUS_CLEAN ? 'clean' : index >= STATUS_WARNING ? 'warning' : 'dirty',
+                    analysisBasis: pair ? 'matched-baseline' : 'ratio-fallback'
+                };
+            });
+
+            // Day-long trend indices use the same daytime baseline ratio, but are blank under low irradiance.
+            const trendRows = rangeRows.map(row => {
+                const usable = row._irradiance >= minIrradiance;
+                const ratio = usable ? row._power / row._irradiance : NaN;
+                return {
+                    ...row,
+                    power_irradiance: ratio,
+                    efficiency: usable && baselineRatio > 0 ? (ratio / baselineRatio) * 100 : NaN,
+                    _inPrimaryWindow: anaInWindow(row, timeFrom, timeTo)
+                };
+            });
+            anaTrendData = trendRows;
+
+            const matchedRows = anaData.filter(i => Number.isFinite(i.matchedIndex));
+            const useMatchedIndex = matchedRows.length >= Math.min(3, anaData.length);
+            const indexRows = useMatchedIndex ? matchedRows : anaData;
+            const indexValues = indexRows.map(i => useMatchedIndex ? i.matchedIndex : i.efficiency).filter(Number.isFinite);
+            const avgIndex = indexValues.length ? indexValues.reduce((sum, v) => sum + v, 0) / indexValues.length : 0;
+            const ratioValues = anaData.map(i => i.power_irradiance).filter(v => Number.isFinite(v) && v >= 0);
+            const avgRatio = ratioValues.length ? ratioValues.reduce((sum, v) => sum + v, 0) / ratioValues.length : 0;
+            const avgPower = anaData.length ? anaData.reduce((sum, i) => sum + i._power, 0) / anaData.length : 0;
+            const r2 = Math.pow(anaCorrelation(anaData.map(i => i._irradiance), anaData.map(i => i._power)), 2);
+
+            // For the all-day charts, matched indices are used during the main comparison window; ratio-only index fills the other daylight hours.
+            anaUpdateRawTrendCharts(trendRows, minIrradiance, baselineRatio, anaBaselinePairs);
+            anaUpdatePanelTempByDay(rangeRows);
+            anaUpdateScatter(anaData, baselineRatio);
+            anaUpdateBaselineChart(anaBaselinePairs);
+            anaUpdateTable(anaData);
+            anaUpdateBanner(avgIndex, baselineRatio, customBaseline > 0, useMatchedIndex, baselineDateUsed, baselineWasAutomatic, baselineWarning);
+            anaUpdateMetrics(avgIndex, avgRatio, r2, avgPower, baselineRatio, customBaseline > 0, anaData.length, anaBaselinePairs.length, useMatchedIndex);
+
+            const matchedTempCount = anaBaselinePairs.filter(p => p.temperatureMatched).length;
+            document.getElementById('baselineMatchInfo').textContent = anaBaselinePairs.length
+                ? `จับคู่ได้ ${anaBaselinePairs.length.toLocaleString('th-TH')} / ${anaData.length.toLocaleString('th-TH')} จุด • จับคู่อุณหภูมิแผงได้ ${matchedTempCount.toLocaleString('th-TH')} จุด • เกณฑ์ Δรังสี ≤ ${formatNumber(irradianceTolerance, 0)} W/m² และ Δอุณหภูมิ ≤ ${formatNumber(temperatureTolerance, 1)} °C เมื่อมีค่าอุณหภูมิทั้งคู่ • Baseline: ${baselineDateUsed || 'อัตโนมัติ'}`
+                : `ไม่พบคู่เทียบที่เข้าเกณฑ์ • ลองเพิ่ม tolerance ของรังสี/อุณหภูมิ ตรวจว่า DS18B20 มีข้อมูล และเลือกวันที่ Baseline ที่มีข้อมูลช่วง ${timeFrom}–${timeTo}${baselineWarning ? ' • ' + baselineWarning : ''}`;
+        }
+
+        function anaCorrelation(x, y) {
+            const n = Math.min(x.length, y.length);
+            if (n < 2) return 0;
+            const valid = [];
+            for (let i = 0; i < n; i++) if (Number.isFinite(x[i]) && Number.isFinite(y[i])) valid.push([x[i], y[i]]);
+            if (valid.length < 2) return 0;
+            const mx = valid.reduce((a, p) => a + p[0], 0) / valid.length;
+            const my = valid.reduce((a, p) => a + p[1], 0) / valid.length;
+            let cov = 0, vx = 0, vy = 0;
+            valid.forEach(([xx, yy]) => { const dx = xx - mx, dy = yy - my; cov += dx * dy; vx += dx * dx; vy += dy * dy; });
+            if (vx === 0 || vy === 0) return 0;
+            return cov / Math.sqrt(vx * vy);
+        }
+
+        function anaUpdateBanner(avgIndex, baselineRatio, manualBaseline, useMatchedIndex, baselineDateUsed, baselineWasAutomatic, baselineWarning) {
+            const banner = document.getElementById('anaBanner');
+            const icon = document.getElementById('anaIcon');
+            banner.classList.remove('clean', 'warning', 'dirty');
+            icon.classList.remove('clean', 'warning', 'dirty');
+            if (avgIndex >= STATUS_CLEAN) {
+                banner.classList.add('clean'); icon.classList.add('clean');
+                icon.innerHTML = '<i class="fas fa-check-circle"></i>';
+                document.getElementById('anaTitle').textContent = 'สถานะแผง: สะอาด / กำลังผลิตใกล้ Baseline';
+            } else if (avgIndex >= STATUS_WARNING) {
+                banner.classList.add('warning'); icon.classList.add('warning');
+                icon.innerHTML = '<i class="fas fa-exclamation-triangle"></i>';
+                document.getElementById('anaTitle').textContent = 'สถานะแผง: เริ่มสกปรก / กำลังผลิตลดลง ควรติดตาม';
+            } else {
+                banner.classList.add('dirty'); icon.classList.add('dirty');
+                icon.innerHTML = '<i class="fas fa-times-circle"></i>';
+                document.getElementById('anaTitle').textContent = 'สถานะแผง: สกปรกหรือมีปัจจัยทำให้กำลังผลิตต่ำ';
+            }
+            const method = manualBaseline ? 'ใช้ค่า Power/Irradiance ที่กำหนดเอง' : 'คำนวณจากข้อมูลวัน Baseline';
+            const indexMethod = useMatchedIndex ? 'ดัชนีหลักจากคู่ Baseline ที่ระดับรังสี/อุณหภูมิใกล้เคียง' : 'ดัชนีสำรองจาก Power/Irradiance (คู่เทียบไม่เพียงพอ)';
+            const tempCount = anaData.filter(i => Number.isFinite(i._panelTemp)).length;
+            document.getElementById('anaDesc').textContent = `ดัชนีเฉลี่ย ${avgIndex.toFixed(1)}% • ค่าอ้างอิง ${baselineRatio.toFixed(5)} W/(W/m²) • Baseline ${baselineDateUsed || '--'}${baselineWasAutomatic ? ' (เลือกอัตโนมัติ; ไม่ยืนยันว่าเป็นแผงสะอาด)' : ''} • ${method} • ${indexMethod} • อุณหภูมิแผงมี ${tempCount}/${anaData.length} จุด${baselineWarning ? ' • ' + baselineWarning : ''}`;
+        }
+
+        function anaUpdateMetrics(index, ratio, r2, avgPower, baselineRatio, manualBaseline, recordCount, matchedCount, useMatchedIndex) {
+            document.getElementById('effVal').textContent = Number.isFinite(index) ? index.toFixed(1) : '--';
+            const bar = document.getElementById('effBar');
+            bar.style.width = Math.max(0, Math.min(100, Number.isFinite(index) ? index : 0)) + '%';
+            bar.className = 'progress-fill ' + (index >= STATUS_CLEAN ? 'good' : index >= STATUS_WARNING ? 'warn' : 'bad');
+            document.getElementById('ratioVal').textContent = Number.isFinite(ratio) ? ratio.toFixed(5) : '--';
+            document.getElementById('ratioDesc').textContent = `ค่าอ้างอิง ${baselineRatio.toFixed(5)}${manualBaseline ? ' (กำหนดเอง)' : ' (จากข้อมูลวัน Baseline)'}`;
+            document.getElementById('corrVal').textContent = Number.isFinite(r2) ? r2.toFixed(3) : '--';
+            document.getElementById('corrDesc').textContent = r2 >= 0.8 ? 'สัมพันธ์เชิงเส้นค่อนข้างสูง (R²)' : r2 >= 0.5 ? 'สัมพันธ์เชิงเส้นระดับปานกลาง (R²)' : 'สัมพันธ์เชิงเส้นต่ำหรือมีปัจจัยอื่นร่วม (R²)';
+            document.getElementById('avgPwrVal').textContent = Number.isFinite(avgPower) ? avgPower.toFixed(2) : '--';
+            document.getElementById('avgPwrDesc').textContent = `เฉลี่ย ${recordCount.toLocaleString('th-TH')} จุด • จับคู่ Baseline ${matchedCount.toLocaleString('th-TH')} จุด${useMatchedIndex ? ' (ใช้ดัชนีจากคู่ที่จับคู่ได้)' : ''}`;
+        }
+
+        function anaInitCharts() {
+            if (!window.Chart) throw new Error('Chart.js โหลดไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต');
+            const axes = { x: { grid: { display: false }, ticks: { maxTicksLimit: 12, maxRotation: 0 } }, y: { beginAtZero: true, grid: { color: '#F3F4F6' } } };
+            anaCharts.scatter = new Chart(document.getElementById('scatterChart'), {
+                type: 'scatter', data: { datasets: [
+                    { label: 'สะอาด/ใกล้ Baseline (≥85%)', data: [], backgroundColor: 'rgba(16,185,129,0.65)', borderColor: '#10B981', pointRadius: 4 },
+                    { label: 'เริ่มลดลง (65–<85%)', data: [], backgroundColor: 'rgba(245,158,11,0.65)', borderColor: '#F59E0B', pointRadius: 4 },
+                    { label: 'ต่ำกว่า Baseline (<65%)', data: [], backgroundColor: 'rgba(239,68,68,0.65)', borderColor: '#EF4444', pointRadius: 4 },
+                    { label: 'เส้น Power/Irradiance อ้างอิง', data: [], type: 'line', borderColor: 'rgba(99,102,241,0.75)', borderDash: [7, 5], pointRadius: 0, fill: false }
+                ]}, options: { responsive: true, maintainAspectRatio: false, plugins: {
+                    legend: { position: 'top' },
+                    tooltip: { callbacks: { label: ctx => {
+                        const p = ctx.raw;
+                        if (ctx.datasetIndex === 3) return `เส้นอ้างอิง: ${formatNumber(p.y, 2)} W`;
+                        return `รังสีจริง ${formatNumber(p.x, 1)} W/m² • Power ${formatNumber(p.y, 2)} W • แผง ${formatNumber(p.temp, 1)}°C • ดัชนี ${formatNumber(p.index, 1)}%`;
+                    } } }
+                }, scales: {
+                    x: { title: { display: true, text: 'ค่าความเข้มรังสีจากเซนเซอร์ (W/m²)' }, beginAtZero: true, grid: { color: '#F3F4F6' } },
+                    y: { title: { display: true, text: 'กำลังผลิตจริง (W)' }, beginAtZero: true, grid: { color: '#F3F4F6' } }
+                } }
+            });
+            anaCharts.eff = new Chart(document.getElementById('effChart'), {
+                type: 'line', data: { labels: [], datasets: [{ label: 'ดัชนีกำลังผลิตสัมพัทธ์ (%)', data: [], borderColor: '#6366F1', backgroundColor: 'rgba(99,102,241,0.1)', tension: 0.15, fill: true, pointRadius: 0, spanGaps: false }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true } }, scales: { ...axes, y: { beginAtZero: true, title: { display: true, text: '% ของ Baseline กลางวัน' }, grid: { color: '#F3F4F6' } } } }
+            });
+            anaCharts.ratioTrend = new Chart(document.getElementById('ratioTrendChart'), {
+                type: 'line', data: { labels: [], datasets: [{ label: 'Power/Irradiance (เฉพาะเมื่อรังสีผ่านเกณฑ์)', data: [], borderColor: '#F59E0B', backgroundColor: 'rgba(245,158,11,0.1)', tension: 0.15, fill: true, pointRadius: 0, spanGaps: false }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true } }, scales: { ...axes, y: { beginAtZero: true, title: { display: true, text: 'W/(W/m²)' }, grid: { color: '#F3F4F6' } } } }
+            });
+            anaCharts.panelTempByDay = new Chart(document.getElementById('panelTempByDayChart'), {
+                type: 'line', data: { datasets: [] }, options: {
+                    responsive: true, maintainAspectRatio: false, parsing: false, interaction: { mode: 'nearest', intersect: false },
+                    plugins: { legend: { display: true, position: 'top' }, tooltip: { callbacks: { title: items => items.length ? `เวลา ${anaMinutesToTime(items[0].parsed.x)}` : '' , label: ctx => `${ctx.dataset.label}: ${formatNumber(ctx.parsed.y, 1)} °C` } } },
+                    scales: {
+                        x: { type: 'linear', min: 0, max: 1440, title: { display: true, text: 'เวลาในวัน' }, ticks: { stepSize: 120, callback: v => anaMinutesToTime(v) }, grid: { display: false } },
+                        y: { title: { display: true, text: 'อุณหภูมิแผง DS18B20 (°C)' }, grid: { color: '#F3F4F6' } }
+                    }
+                }
+            });
+            anaCharts.baseline = new Chart(document.getElementById('baselineChart'), {
+                type: 'scatter', data: { datasets: [
+                    { label: 'แผงเย็นกว่า Baseline', data: [], backgroundColor: 'rgba(59,130,246,0.75)', borderColor: '#3B82F6', pointRadius: 4 },
+                    { label: 'อุณหภูมิใกล้กัน (±1°C)', data: [], backgroundColor: 'rgba(16,185,129,0.75)', borderColor: '#10B981', pointRadius: 4 },
+                    { label: 'แผงร้อนกว่า Baseline', data: [], backgroundColor: 'rgba(245,158,11,0.8)', borderColor: '#F59E0B', pointRadius: 4 },
+                    { label: 'ไม่มีอุณหภูมิครบคู่', data: [], backgroundColor: 'rgba(107,114,128,0.7)', borderColor: '#6B7280', pointRadius: 4 },
+                    { label: 'เส้นเท่ากับ Baseline (1:1)', data: [], type: 'line', borderColor: '#6B7280', borderDash: [6, 5], pointRadius: 0, fill: false }
+                ]}, options: {
+                    responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' }, tooltip: { callbacks: { label: ctx => {
+                        const p = ctx.raw;
+                        if (ctx.datasetIndex === 4) return `เส้น 1:1: ${formatNumber(p.y, 2)} W`;
+                        return `Baseline ${formatNumber(p.x, 2)} W → จริง ${formatNumber(p.y, 2)} W • Δ ${formatNumber(p.deltaPct, 1)}% • รังสีจริง ${formatNumber(p.irr, 1)} W/m² • ΔT ${Number.isFinite(p.deltaT) ? formatNumber(p.deltaT, 1) + '°C' : 'ไม่มีข้อมูล'} • ${p.labelTime || ''}`;
+                    } } } },
+                    scales: {
+                        x: { type: 'linear', beginAtZero: true, title: { display: true, text: 'กำลังผลิตอ้างอิงจาก Baseline ที่จับคู่แล้ว (W)' }, grid: { color: '#F3F4F6' } },
+                        y: { type: 'linear', beginAtZero: true, title: { display: true, text: 'กำลังผลิตจริง (W)' }, grid: { color: '#F3F4F6' } }
+                    }
+                }
+            });
+            anaCharts.comparison = new Chart(document.getElementById('comparisonChart'), {
+                type: 'line', data: { labels: [], datasets: [
+                    { label: 'ความเข้มรังสีจริงจากเซนเซอร์ (W/m²)', data: [], borderColor: '#F59E0B', yAxisID: 'y1', tension: 0.12, pointRadius: 0 },
+                    { label: 'กำลังผลิตจริง (W)', data: [], borderColor: '#6366F1', yAxisID: 'y2', tension: 0.12, pointRadius: 0 },
+                    { label: 'อุณหภูมิแผง DS18B20 (°C)', data: [], borderColor: '#10B981', yAxisID: 'y3', tension: 0.12, pointRadius: 0 }
+                ] }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'top' } }, scales: {
+                    x: axes.x,
+                    y1: { type: 'linear', position: 'left', beginAtZero: true, title: { display: true, text: 'ค่ารังสีจากเซนเซอร์ (W/m²)' }, grid: { color: '#F3F4F6' } },
+                    y2: { type: 'linear', position: 'right', beginAtZero: true, title: { display: true, text: 'กำลังผลิต (W)' }, grid: { drawOnChartArea: false } },
+                    y3: { type: 'linear', position: 'right', title: { display: true, text: 'อุณหภูมิแผง (°C)' }, grid: { drawOnChartArea: false }, display: false }
+                } }
+            });
+        }
+        function anaMinutesToTime(value) {
+            const mins = Math.max(0, Math.min(1440, Math.round(Number(value) || 0)));
+            const hh = Math.floor(mins / 60), mm = mins % 60;
+            return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+        }
+        function anaChartRecords(data, maxPoints = 800) { return downsample(data, maxPoints); }
+        function anaUpdateRawTrendCharts(data, minIrradiance, baselineRatio, baselinePairs = []) {
+            const rows = anaChartRecords(data);
+            const labels = rows.map(i => `${localDateKey(i.datetime).slice(5)} ${localTimeKey(i.datetime)}`);
+            const matchedByTime = new Map((baselinePairs || []).map(p => [`${p.datetime}|${p.device_id || ''}`, p]));
+            const efficiencies = rows.map(i => {
+                if (i._irradiance < minIrradiance || !(baselineRatio > 0)) return null;
+                const matched = matchedByTime.get(`${i.datetime}|${i.device_id || ''}`);
+                return matched && Number.isFinite(matched.matchedIndex) ? matched.matchedIndex : ((i._power / i._irradiance) / baselineRatio) * 100;
+            });
+            const ratios = rows.map(i => i._irradiance >= minIrradiance ? i._power / i._irradiance : null);
+            anaCharts.eff.data.labels = labels;
+            anaCharts.eff.data.datasets[0].data = efficiencies;
+            anaCharts.eff.update('none');
+            anaCharts.ratioTrend.data.labels = labels;
+            anaCharts.ratioTrend.data.datasets[0].data = ratios;
+            anaCharts.ratioTrend.update('none');
+            anaCharts.comparison.data.labels = labels;
+            anaCharts.comparison.data.datasets[0].data = rows.map(i => i._irradiance);
+            anaCharts.comparison.data.datasets[1].data = rows.map(i => i._power);
+            anaCharts.comparison.data.datasets[2].data = rows.map(i => Number.isFinite(i._panelTemp) ? i._panelTemp : null);
+            anaCharts.comparison.update('none');
+        }
+        function anaUpdatePanelTempByDay(data) {
+            const byDate = new Map();
+            data.forEach(row => {
+                if (!Number.isFinite(row._panelTemp)) return;
+                if (!byDate.has(row._date)) byDate.set(row._date, []);
+                byDate.get(row._date).push(row);
+            });
+            const dates = [...byDate.keys()].sort().slice(-10);
+            const palette = ['#6366F1', '#10B981', '#F59E0B', '#EF4444', '#3B82F6', '#8B5CF6', '#14B8A6', '#EC4899', '#64748B', '#A3A3A3'];
+            anaCharts.panelTempByDay.data.datasets = dates.map((date, idx) => {
+                const rows = downsample(byDate.get(date).sort((a, b) => new Date(a.datetime) - new Date(b.datetime)), 180);
+                return {
+                    label: date,
+                    data: rows.map(r => {
+                        const parts = r._time.split(':').map(Number);
+                        return { x: parts[0] * 60 + parts[1], y: r._panelTemp };
+                    }),
+                    borderColor: palette[idx % palette.length], backgroundColor: palette[idx % palette.length],
+                    borderWidth: 2, tension: 0.15, pointRadius: 0, spanGaps: true
+                };
+            });
+            anaCharts.panelTempByDay.update('none');
+        }
+        function anaUpdateScatter(data, baselineRatio) {
+            const groups = [[], [], []];
+            data.forEach(i => {
+                const point = { x: i._irradiance, y: i._power, index: i.efficiency, temp: i._panelTemp };
+                groups[i.status === 'clean' ? 0 : i.status === 'warning' ? 1 : 2].push(point);
+            });
+            const maxI = data.length ? Math.max(...data.map(i => i._irradiance)) : 0;
+            anaCharts.scatter.data.datasets[0].data = groups[0];
+            anaCharts.scatter.data.datasets[1].data = groups[1];
+            anaCharts.scatter.data.datasets[2].data = groups[2];
+            anaCharts.scatter.data.datasets[3].data = baselineRatio > 0 ? [{ x: 0, y: 0 }, { x: maxI, y: baselineRatio * maxI }] : [];
+            anaCharts.scatter.update('none');
+        }
+        function anaUpdateBaselineChart(pairs) {
+            const groups = [[], [], [], []];
+            pairs.forEach(p => {
+                const point = { x: p.baselineExpectedPower, y: p._power, deltaPct: p.matchedPowerDeltaPct, irr: p._irradiance, deltaT: p.deltaPanelTemp, labelTime: `${p._date} ${p._time}` };
+                if (!p.temperatureMatched) groups[3].push(point);
+                else if (p.deltaPanelTemp < -1) groups[0].push(point);
+                else if (p.deltaPanelTemp > 1) groups[2].push(point);
+                else groups[1].push(point);
+            });
+            let maxP = 0;
+            pairs.forEach(p => { maxP = Math.max(maxP, p.baselineExpectedPower || 0, p._power || 0); });
+            maxP = maxP > 0 ? maxP * 1.08 : 1;
+            groups.forEach((g, idx) => anaCharts.baseline.data.datasets[idx].data = g);
+            anaCharts.baseline.data.datasets[4].data = pairs.length ? [{ x: 0, y: 0 }, { x: maxP, y: maxP }] : [];
+            anaCharts.baseline.options.scales.x.max = maxP;
+            anaCharts.baseline.options.scales.y.max = maxP;
+            anaCharts.baseline.update('none');
+        }
+        function anaUpdateTable(data) {
+            const tbody = document.getElementById('anaTableBody');
+            if (!data.length) {
+                tbody.innerHTML = '<tr><td colspan="8" class="loading">ไม่มีข้อมูลที่ผ่านตัวกรองช่วงหลัก</td></tr>';
+                document.getElementById('anaTableCount').textContent = 'ไม่มีจุดวิเคราะห์ในช่วงหลัก';
+                return;
+            }
+            const rows = data.slice(-500).reverse();
+            const status = {
+                clean: '<span class="badge clean">สะอาด/ใกล้ Baseline</span>',
+                warning: '<span class="badge warning">เริ่มสกปรก/ลดลง</span>',
+                dirty: '<span class="badge dirty">สกปรก/ตรวจสอบเพิ่ม</span>'
+            };
+            tbody.innerHTML = rows.map(i => `<tr>
+                <td>${formatDateTime(i.datetime)}</td>
+                <td>${formatNumber(i._irradiance, 1)}</td>
+                <td>${formatNumber(i._power, 2)}</td>
+                <td>${formatNumber(i._panelTemp, 1)}</td>
+                <td>${formatNumber(i.power_irradiance, 5)}</td>
+                <td>${formatNumber(i.baselineExpectedPower, 2)}</td>
+                <td>${formatNumber(i.efficiency, 1)}%</td>
+                <td>${status[i.status] || '--'}${i.analysisBasis === 'ratio-fallback' ? '<div class="card-desc">ดัชนีจาก P/I (ไม่มีคู่เทียบ)</div>' : '<div class="card-desc">จับคู่รังสี/อุณหภูมิ</div>'}</td>
+            </tr>`).join('');
+            document.getElementById('anaTableCount').textContent = `ช่วงหลัก ${data.length.toLocaleString('th-TH')} จุด • แสดงในตาราง ${rows.length.toLocaleString('th-TH')} จุดล่าสุด • กราฟแนวโน้มใช้ข้อมูลตลอดวัน ${anaTrendData.length.toLocaleString('th-TH')} จุด`;
+        }
+        function anaExportRows(data) {
+            return (data || anaData).map(i => ({
+                'วันที่/เวลา': formatDateTime(i.datetime),
+                'ความเข้มรังสีจริงจากเซนเซอร์ (W/m²)': i._irradiance,
+                'กำลังผลิตจริง (W)': i._power,
+                'อุณหภูมิแผง DS18B20 (°C)': Number.isFinite(i._panelTemp) ? i._panelTemp : '',
+                'Power/Irradiance': Number.isFinite(i.power_irradiance) ? i.power_irradiance : '',
+                'Baseline คาดหมาย (W)': Number.isFinite(i.baselineExpectedPower) ? i.baselineExpectedPower : '',
+                'ส่วนต่างอุณหภูมิแผงเทียบ Baseline (°C)': Number.isFinite(i.deltaPanelTemp) ? i.deltaPanelTemp : '',
+                'ดัชนีกำลังผลิตสัมพัทธ์ (%)': Number.isFinite(i.efficiency) ? i.efficiency : '',
+                'จับคู่ Baseline': i.analysisBasis === 'matched-baseline' ? 'รังสี/อุณหภูมิใกล้เคียง' : 'เทียบจาก Power/Irradiance',
+                'สถานะ': i.status === 'clean' ? 'สะอาด/ใกล้ Baseline' : i.status === 'warning' ? 'เริ่มสกปรก/ลดลง' : 'สกปรก/ตรวจสอบเพิ่ม'
+            }));
+        }
+        function anaExportAllDayRows() {
+            return anaTrendData.map(i => {
+                const minIrr = Math.max(0, num(document.getElementById('anaMinIrradiance').value) || 0);
+                const ratio = i._irradiance >= minIrr && i._irradiance > 0 ? i._power / i._irradiance : NaN;
+                const baseline = num(document.getElementById('anaBaselineRatio').value) > 0 ? num(document.getElementById('anaBaselineRatio').value) : NaN;
+                return {
+                    'วันที่/เวลา': formatDateTime(i.datetime),
+                    'ความเข้มรังสีจริงจากเซนเซอร์ (W/m²)': i._irradiance,
+                    'กำลังผลิตจริง (W)': i._power,
+                    'อุณหภูมิแผง DS18B20 (°C)': Number.isFinite(i._panelTemp) ? i._panelTemp : '',
+                    'Power/Irradiance (เฉพาะผ่านเกณฑ์)': Number.isFinite(ratio) ? ratio : '',
+                    'เวลาอยู่ในช่วงเปรียบเทียบหลัก': anaInWindow(i, document.getElementById('anaTimeFrom').value || '09:00', document.getElementById('anaTimeTo').value || '15:00') ? 'ใช่' : 'ไม่ใช่',
+                    'ข้อมูลทั้งวัน': 'ใช่'
+                };
+            });
+        }
+        function anaExportCSV() { downloadCSV(anaExportRows(anaData), 'solar_panel_analysis_primary_window.csv'); }
+        function anaExportExcel() { downloadExcel(anaExportRows(anaData), 'solar_panel_analysis_primary_window.xlsx'); }
+        function anaExportAllDayCSV() { downloadCSV(anaExportAllDayRows(), 'solar_panel_analysis_all_day.csv'); }
+    </script>
+</body>
+
+</html>
